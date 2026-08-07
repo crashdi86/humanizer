@@ -1,0 +1,941 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Humanizer</title>
+<style>
+:root{--bg:#fbfbfa;--fg:#1a1a19;--muted:#6b6b66;--line:#e4e4e0;--card:#fff;--field:#fff;
+--crit:#b4232a;--high:#c2610a;--med:#8a7415;--low:#5a6b75;--ok:#2c6e49;--accent:#3d5a80;}
+@media (prefers-color-scheme:dark){:root{--bg:#16161a;--fg:#e8e8e6;--muted:#9a9a95;--line:#2c2c33;
+--card:#1d1d22;--field:#232329;--crit:#ff7b76;--high:#f0a35e;--med:#d9c86a;--low:#9ab3c4;
+--ok:#6cc99a;--accent:#8fb3d9;}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);
+font:15px/1.6 ui-sans-serif,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif}
+a{color:var(--accent)}
+header{border-bottom:1px solid var(--line);background:var(--card);position:sticky;top:0;z-index:10}
+.hwrap{max-width:1060px;margin:0 auto;padding:12px 20px;display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.brand{font-weight:650;letter-spacing:-.01em;font-size:17px;margin-right:auto}
+.brand small{font-weight:400;color:var(--muted);font-size:12px;margin-left:8px}
+main{max-width:1060px;margin:0 auto;padding:22px 20px 90px}
+h2{font-size:17px;margin:30px 0 6px}
+h2:first-child{margin-top:6px}
+h3{font-size:13px;margin:20px 0 8px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+.lede{color:var(--muted);font-size:13.5px;margin:0 0 12px;max-width:74ch}
+nav{display:flex;gap:4px;border-bottom:1px solid var(--line);margin:0 0 20px;flex-wrap:wrap}
+nav button{background:none;border:0;border-bottom:2px solid transparent;padding:10px 14px;
+font:inherit;color:var(--muted);cursor:pointer}
+nav button.on{color:var(--fg);border-bottom-color:var(--accent);font-weight:600}
+nav button .badge{background:var(--crit);color:#fff;border-radius:999px;font-size:10px;
+padding:1px 6px;margin-left:5px;vertical-align:1px}
+button,select,input,textarea{font:inherit;color:var(--fg)}
+button{background:var(--card);border:1px solid var(--line);border-radius:7px;padding:7px 13px;cursor:pointer}
+button:hover:not(:disabled){border-color:var(--accent)}
+button:disabled{opacity:.5;cursor:not-allowed}
+button.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+@media (prefers-color-scheme:dark){button.primary{color:#12121a}}
+button.danger{color:var(--crit);border-color:transparent;padding:4px 8px}
+button.small{padding:4px 9px;font-size:13px}
+button.link{border:0;background:none;color:var(--accent);padding:0;text-decoration:underline}
+input,select,textarea{background:var(--field);border:1px solid var(--line);border-radius:7px;padding:7px 10px;width:100%}
+textarea{min-height:190px;resize:vertical;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13.5px;line-height:1.6}
+label{display:block;font-size:12.5px;color:var(--muted);margin-bottom:4px}
+.hint{font-size:12px;color:var(--muted);margin-top:4px}
+.row{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end}
+.row>*{flex:1;min-width:150px}
+.row .fixed{flex:0 0 auto;min-width:0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:15px 17px;margin:12px 0}
+.muted{color:var(--muted);font-size:13px}
+.pill{font-size:12px;padding:2px 9px;border-radius:999px;border:1px solid var(--line);color:var(--muted);white-space:nowrap}
+.tag{font-size:10.5px;text-transform:uppercase;letter-spacing:.07em;padding:2px 6px;border-radius:4px;
+border:1px solid currentColor;font-weight:700}
+.tag.critical{color:var(--crit)}.tag.high{color:var(--high)}
+.tag.medium{color:var(--med)}.tag.low{color:var(--low)}
+table{width:100%;border-collapse:collapse;font-size:13.5px}
+th,td{text-align:left;padding:8px 9px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+td.num{text-align:right;font-variant-numeric:tabular-nums}
+code{background:color-mix(in srgb,var(--fg) 8%,transparent);padding:1px 5px;border-radius:4px;font-size:12.5px}
+.path{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12.5px;overflow-wrap:anywhere}
+.gauge{display:flex;align-items:baseline;gap:12px}
+.score{font-size:40px;font-weight:650;line-height:1;letter-spacing:-.03em}
+.bar{height:7px;border-radius:4px;background:var(--line);overflow:hidden;margin:10px 0}
+.bar>i{display:block;height:100%;border-radius:4px}
+.finding{border-left:3px solid var(--line);padding-left:12px;margin:12px 0}
+.finding.critical{border-left-color:var(--crit)}.finding.high{border-left-color:var(--high)}
+.finding.medium{border-left-color:var(--med)}.finding.low{border-left-color:var(--low)}
+.finding .t{font-weight:600;display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
+.fix{font-size:13.5px;margin-top:5px;padding:7px 10px;border-radius:6px;
+background:color-mix(in srgb,var(--ok) 10%,transparent)}
+.gate{display:flex;gap:10px;padding:9px 0;border-bottom:1px solid var(--line)}
+.gate:last-child{border-bottom:0}
+.dot{flex:0 0 auto;width:8px;height:8px;border-radius:50%;margin-top:6px}
+.dot.pass{background:var(--ok)}.dot.fail{background:var(--crit)}
+.banner{padding:10px 13px;border-radius:8px;font-size:13.5px;margin:10px 0}
+.banner.warn{background:color-mix(in srgb,var(--high) 13%,transparent);border:1px solid color-mix(in srgb,var(--high) 32%,transparent)}
+.banner.err{background:color-mix(in srgb,var(--crit) 13%,transparent);border:1px solid color-mix(in srgb,var(--crit) 32%,transparent)}
+.banner.ok{background:color-mix(in srgb,var(--ok) 12%,transparent);border:1px solid color-mix(in srgb,var(--ok) 30%,transparent)}
+.banner.info{background:color-mix(in srgb,var(--accent) 11%,transparent);border:1px solid color-mix(in srgb,var(--accent) 28%,transparent)}
+.spin{display:inline-block;width:12px;height:12px;border:2px solid var(--line);
+border-top-color:var(--accent);border-radius:50%;animation:s .7s linear infinite;vertical-align:-2px}
+@keyframes s{to{transform:rotate(360deg)}}
+.hide{display:none}
+details{margin:8px 0}
+details.why{border:1px solid var(--line);border-radius:8px;padding:0;background:var(--card)}
+details.why>summary{padding:8px 13px;font-size:13px;color:var(--accent);list-style:none}
+details.why>summary::-webkit-details-marker{display:none}
+details.why>summary::before{content:"Why this matters  ▸";font-weight:600}
+details.why[open]>summary::before{content:"Why this matters  ▾"}
+details.why>summary.alt::before{content:attr(data-label) "  ▸"}
+details.why[open]>summary.alt::before{content:attr(data-label) "  ▾"}
+details.why .body{padding:0 14px 12px;font-size:13.5px;color:var(--muted);max-width:78ch}
+details.why .body p{margin:0 0 9px}
+details.why .body p:last-child{margin-bottom:0}
+details.why .body b{color:var(--fg)}
+.steps{counter-reset:step;list-style:none;padding:0;margin:0}
+.steps li{counter-increment:step;position:relative;padding:13px 0 13px 44px;border-bottom:1px solid var(--line)}
+.steps li:last-child{border-bottom:0}
+.steps li::before{content:counter(step);position:absolute;left:0;top:12px;width:26px;height:26px;
+border-radius:50%;border:1px solid var(--line);display:grid;place-items:center;font-size:12.5px;
+color:var(--muted);font-variant-numeric:tabular-nums}
+.steps li.done::before{content:"✓";background:var(--ok);border-color:var(--ok);color:#fff;font-weight:700}
+@media (prefers-color-scheme:dark){.steps li.done::before{color:#12121a}}
+.steps li.done .st{color:var(--muted);text-decoration:line-through}
+.steps .st{font-weight:600;font-size:14.5px}
+.steps .sd{font-size:13.5px;color:var(--muted);margin-top:3px;max-width:76ch}
+.steps .sa{margin-top:7px;display:flex;gap:8px;flex-wrap:wrap}
+.glossary dt{font-weight:650;font-size:14px;margin-top:14px}
+.glossary dd{margin:3px 0 0;color:var(--muted);font-size:13.5px;max-width:78ch}
+.scroll{overflow-x:auto}
+.stack{display:flex;flex-direction:column;gap:9px}
+.split{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media (max-width:800px){.split{grid-template-columns:1fr}}
+.flow{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:10px 0 4px}
+.flow .b{border:1px solid var(--line);border-radius:8px;padding:7px 11px;font-size:13px;background:var(--card)}
+.flow .b b{display:block;font-size:12px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.05em}
+.flow .ar{color:var(--muted)}
+footer{max-width:1060px;margin:0 auto;padding:0 20px 40px;color:var(--muted);font-size:12.5px}
+</style>
+</head>
+<body>
+<header><div class="hwrap">
+  <div class="brand">Humanizer <small id="engine"></small></div>
+  <div class="fixed" style="min-width:210px">
+    <label for="project">Active project — the knowledge base everything uses</label>
+    <select id="project"></select>
+  </div>
+  <button class="small" id="newProject">New project</button>
+</div></header>
+
+<main>
+<nav role="tablist" aria-label="Sections">
+  <button role="tab" aria-selected="true" aria-controls="tab-start" data-tab="start" class="on">Start here</button>
+  <button role="tab" aria-selected="false" aria-controls="tab-kb" data-tab="kb">Knowledge base</button>
+  <button role="tab" aria-selected="false" aria-controls="tab-analyze" data-tab="analyze">Analyze</button>
+  <button role="tab" aria-selected="false" aria-controls="tab-rewrite" data-tab="rewrite">Rewrite</button>
+  <button role="tab" aria-selected="false" aria-controls="tab-history" data-tab="history">History</button>
+</nav>
+
+<!-- ======================= START HERE ======================= -->
+<section id="tab-start" role="tabpanel" aria-label="Start here">
+  <h2>What this does</h2>
+  <p class="lede">Three jobs, in order. It scores your content the way AI detectors do and shows you
+  sentence by sentence what would flag. It translates each signal into a specific fix. Then it
+  rewrites — grounded in <em>your</em> writing and <em>your</em> facts — and checks the result
+  against quality gates before calling it done.</p>
+
+  <div class="flow">
+    <div class="b"><b>1 · Analyze</b>What flags, and why</div><span class="ar">→</span>
+    <div class="b"><b>2 · Brief</b>Constraints + your voice + your facts</div><span class="ar">→</span>
+    <div class="b"><b>3 · Rewrite</b>Claude writes it</div><span class="ar">→</span>
+    <div class="b"><b>4 · Verify</b>Gates catch what broke</div>
+  </div>
+
+  <details class="why"><summary></summary><div class="body">
+    <p>The research this is built on says something counterintuitive: <b>paraphrasing makes
+    detection worse, not better.</b> A 2025 study found unguided paraphrase <em>increased</em>
+    detectability by 8.6–15%, and the major detectors now specifically fingerprint the output of
+    thirteen-plus commercial "humanizer" tools.</p>
+    <p>So this tool doesn't paraphrase. It reconstructs each section from its meaning, using real
+    specifics from your knowledge base — which is the same thing as making the writing genuinely
+    better and more yours. Where that also lowers detection, it's a consequence rather than a trick.</p>
+    <p><b>Everything runs on this machine.</b> No text is uploaded anywhere. The analysis is
+    deterministic local code, and rewrites go through your local Claude Code CLI, which bills your
+    subscription rather than a paid API.</p>
+  </div></details>
+
+  <h2>Your setup</h2>
+  <p class="lede">This checklist reflects the project selected at the top of the page. It updates
+  as you go.</p>
+  <div class="card"><ol class="steps" id="checklist"></ol></div>
+
+  <h2>How rewriting works here</h2>
+  <p class="lede">Worth understanding, because it's unusual and it's why this costs nothing to run.</p>
+  <div class="card">
+    <p style="margin-top:0">Humanizer never calls a paid AI API. Instead it does the deterministic
+    work — measuring, retrieving, constraining — and produces a <b>brief</b>: the meaning contract
+    for each section, passages of your own writing to match, real facts you can use, and the
+    document's own flaws turned into rules to write against.</p>
+    <p style="margin-bottom:0">That brief goes to Claude. You can let the <b>Rewrite</b> tab run it
+    for you through your installed Claude Code, or copy the brief into any Claude conversation
+    yourself. Either way the writing is done by the subscription you already pay for.</p>
+  </div>
+
+  <h2>Reading the risk score</h2>
+  <div class="card">
+    <p style="margin-top:0">Every analysis produces a <b>0–100 risk score</b>. Roughly: under 20 is
+    clean, 20–40 has cosmetic tells, 40–70 would flag on strict detectors, and above 70 reads as
+    machine-generated.</p>
+    <p style="margin-bottom:0"><b>It is not a detector score.</b> It's a local composite of rule,
+    statistical, and predictability signals that approximates what commercial classifiers measure.
+    It cannot tell you what Pangram or GPTZero would say. For something high-stakes, check it
+    against a real detector before publishing — and never describe anything this tool produces as
+    "undetectable."</p>
+  </div>
+
+  <h2>Glossary</h2>
+  <p class="lede">Terms you'll see in reports and briefs.</p>
+  <div class="card"><dl class="glossary">
+    <dt>Burstiness</dt><dd>Variation in sentence length. Humans swing between very short and very
+      long; models settle into a comfortable middle. It's the most widely used explainer metric in
+      the detector industry, and it's directly fixable.</dd>
+    <dt>Perplexity / predictability</dt><dd>How surprised a language model is by your next word. AI
+      text is text a model would have written itself, so it scores as highly predictable. A small
+      model runs locally on your Mac to measure this.</dd>
+    <dt>Baseline</dt><dd>What "normal" looks like <em>for you</em>. Until you calibrate, the tool
+      compares against shipped estimates. Once you've indexed your own writing, "too uniform" or
+      "em-dash heavy" means heavy compared to how you actually write.</dd>
+    <dt>Exemplar</dt><dd>A chunk of your human-written content. Used two ways: retrieved during a
+      rewrite so Claude can match your rhythm, and measured to build your baselines.</dd>
+    <dt>Meaning contract</dt><dd>The checklist a rewrite must satisfy for each section — its claims,
+      names, numbers, quotes, and links. It's what stops a rewrite from quietly dropping a
+      statistic, the most common complaint about every commercial humanizer.</dd>
+    <dt>Quality gate</dt><dd>A check that runs after a rewrite. Gates catch the ways a rewrite goes
+      wrong even when the score improves: dropped facts, invented statistics, meaning drift, prose
+      flattened into elementary-school register.</dd>
+    <dt>Content type</dt><dd>blog, email, linkedin, newsletter, proposal, docs, or generic. Baselines
+      differ by type — marketing copy legitimately uses vocabulary that would be damning in a memo.</dd>
+  </dl></div>
+</section>
+
+<!-- ======================= KNOWLEDGE BASE ======================= -->
+<section id="tab-kb" class="hide" role="tabpanel" aria-label="Knowledge base">
+  <h2>Knowledge base</h2>
+  <p class="lede">This is what makes rewrites sound like you instead of like a generic blog. It has
+  three parts: <b>directories</b> of your writing, <b>facts</b> you can cite, and <b>style rules</b>.
+  Rewrite quality is capped by what's in here.</p>
+  <div id="readiness"></div>
+
+  <h2>Directories</h2>
+  <p class="lede">Point at folders of your own human-written content. Files are read where they
+  live — nothing is copied out, and nothing in your folders is ever modified, moved, or deleted.</p>
+
+  <details class="why"><summary></summary><div class="body">
+    <p>Your writing does two jobs here. During a rewrite, the most relevant passages are retrieved
+    and shown to Claude as examples of your rhythm and register. Separately, the whole set is
+    <b>measured</b> to build your baselines.</p>
+    <p>That second job is the quiet superpower. Without it, "this paragraph is too uniform" is
+    measured against a generic corpus. With it, it's measured against you — which means far fewer
+    false alarms on the things you do deliberately.</p>
+    <p><b>One content type per directory</b>, inherited by subfolders. So a folder of 500 posts is
+    one decision, not 500. If you write several kinds of content, register several directories.</p>
+    <p>Skipped automatically: <code>node_modules</code>, <code>.git</code> and similar noise folders,
+    hidden files, anything under 60 words, and anything over 2 MB. Indexed: <code>.md</code>,
+    <code>.txt</code>, <code>.rst</code>, <code>.mdx</code>, <code>.docx</code>.</p>
+  </div></details>
+
+  <div id="sourceList"></div>
+
+  <div class="card">
+    <h3 style="margin-top:0">Add a directory</h3>
+    <div class="row">
+      <div style="flex:3"><label for="srcPath">Folder path</label>
+        <input id="srcPath" placeholder="~/writing/blog" spellcheck="false">
+        <div class="hint">A path to a folder on this Mac; <code>~</code> works. Preview first — it
+          tells you how many files it would pick up before anything is indexed.</div></div>
+      <div class="fixed" style="min-width:150px"><label for="srcType">Content type</label>
+        <select id="srcType"></select>
+        <div class="hint">What kind of writing this folder holds.</div></div>
+      <div class="fixed"><label>&nbsp;</label><button id="btnPreview">Preview</button></div>
+      <div class="fixed"><label>&nbsp;</label><button class="primary" id="btnAddSource" disabled>Register &amp; scan</button></div>
+    </div>
+    <div id="previewOut"></div>
+  </div>
+
+  <h3>Keeping the index current</h3>
+  <p class="lede" style="margin-bottom:8px"><b>Re-scan changed</b> checks each file's timestamp and
+  size and only re-reads what actually changed — fast even on hundreds of files. <b>Force full
+  re-scan</b> re-reads everything. <b>Calibrate</b> re-measures your baselines, and should be run
+  after you add a meaningful amount of new writing.</p>
+  <div class="row">
+    <div class="fixed"><button id="btnScanAll">Re-scan changed</button></div>
+    <div class="fixed"><button id="btnScanForce">Force full re-scan</button></div>
+    <div class="fixed"><button id="btnCalibrate">Calibrate baselines</button></div>
+  </div>
+  <div id="kbJob"></div>
+
+  <div class="split">
+    <div>
+      <h2>Facts</h2>
+      <p class="lede">Specific, sourced, dated things that are true about your work. This is the
+      highest-leverage thing in the whole tool.</p>
+      <details class="why"><summary></summary><div class="body">
+        <p>The single strongest signal of machine writing is <b>genericness</b> — claims that could
+        appear in any competitor's blog. "Many companies struggle with onboarding" is a sentence no
+        human needed to write.</p>
+        <p>Facts are what a rewrite swaps that for: "when we migrated Acme, onboarding dropped from
+        11 days to 3." That change raises unpredictability with real information, which is the one
+        thing that genuinely moves both the score and the quality. Swapping synonyms does not.</p>
+        <p>Rewrites may <b>only</b> use facts from here. If Claude needs a number it doesn't have,
+        it's instructed to leave a <code>[NEEDS FACT]</code> marker rather than invent one —
+        fabricated statistics are exactly how humanizer output gets caught. Facts older than 18
+        months are flagged stale and withheld from briefs rather than used silently.</p>
+      </div></details>
+      <div class="card">
+        <div class="stack">
+          <div><label for="factStatement">Statement</label>
+            <input id="factStatement" placeholder="Onboarding time fell from 11 days to 3 after the importer shipped">
+            <div class="hint">One self-contained fact with a real specific in it. Not "onboarding improved."</div></div>
+          <div class="row">
+            <div><label for="factSource">Source</label><input id="factSource" placeholder="internal retention review">
+              <div class="hint">Where it came from, so a rewrite can cite it.</div></div>
+            <div class="fixed" style="min-width:120px"><label for="factDate">As of</label>
+              <input id="factDate" placeholder="2026-03">
+              <div class="hint">YYYY-MM.</div></div>
+          </div>
+          <div><button class="primary" id="btnAddFact">Add fact</button></div>
+        </div>
+      </div>
+      <div id="factList"></div>
+    </div>
+    <div>
+      <h2>Style rules</h2>
+      <p class="lede">Your house rules. These become hard constraints in every rewrite brief and are
+      checked again by the gates afterwards.</p>
+      <details class="why"><summary></summary><div class="body">
+        <p><b>Banned</b> — words you never want to see. These are merged into the analyzer's
+        vocabulary list, so they're flagged on the way in <em>and</em> forbidden on the way out.</p>
+        <p><b>Terminology</b> — a replacement: say this, not that.</p>
+        <p><b>Tone</b> — how you want to sound, in your own words.</p>
+        <p><b>Messaging pillar</b> — a point you want to keep coming back to.</p>
+        <p><b>Channel rule</b> — a format constraint, like "LinkedIn: no headers, hook in the first
+        line."</p>
+      </div></details>
+      <div class="card">
+        <div class="stack">
+          <div class="row">
+            <div class="fixed" style="min-width:130px"><label for="styleKind">Kind</label>
+              <select id="styleKind">
+                <option value="banned">banned word</option>
+                <option value="terminology">terminology</option>
+                <option value="tone">tone</option>
+                <option value="pillar">messaging pillar</option>
+                <option value="channel_rule">channel rule</option>
+              </select></div>
+            <div><label for="styleKey" id="styleKeyLabel">Word to ban</label><input id="styleKey"></div>
+          </div>
+          <div><label for="styleValue" id="styleValueLabel">Why (shown in the brief)</label><input id="styleValue"></div>
+          <div><button class="primary" id="btnAddStyle">Add rule</button></div>
+        </div>
+      </div>
+      <div id="styleList"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ======================= ANALYZE ======================= -->
+<section id="tab-analyze" class="hide" role="tabpanel" aria-label="Analyze">
+  <h2>Analyze</h2>
+  <p class="lede">Score a piece of content and see exactly what would make a detector flag it — with
+  the specific fix for each finding. Nothing is rewritten and nothing leaves this machine.</p>
+
+  <details class="why"><summary class="alt" data-label="What gets checked"></summary><div class="body">
+    <p><b>Vocabulary and phrasing.</b> Words whose frequency measurably jumped once LLMs became
+    widespread — delve, underscore, pivotal, leverage — plus fingerprinted constructions like "not
+    just X but Y", trailing "…, highlighting the importance of…" clauses, and "In today's fast-paced
+    world" openers.</p>
+    <p><b>Statistics.</b> Sentence-length variation, runs of near-identical sentences that a
+    whole-document average would hide, paragraph and section uniformity, repeated openings, verbatim
+    repeated phrases, and sections that end by restating themselves.</p>
+    <p><b>Predictability.</b> A small model runs locally over every sentence to find the ones it
+    could have written verbatim. Those carry the least information and are the best rewrite targets.</p>
+    <p>It also flags invisible characters and homoglyphs, which are the signature of text that has
+    already been through a commercial humanizer.</p>
+  </div></details>
+
+  <div class="card">
+    <div class="stack">
+      <div><label for="anText">Paste content</label><textarea id="anText" placeholder="Paste the draft here…"></textarea></div>
+      <div class="row">
+        <div style="flex:3"><label for="anFile">…or give a file path instead</label>
+          <input id="anFile" placeholder="~/drafts/post.md" spellcheck="false">
+          <div class="hint">Accepts .md, .txt, or .docx.</div></div>
+        <div class="fixed" style="min-width:150px"><label for="anType">Content type</label>
+          <select id="anType"></select>
+          <div class="hint">Sets which baseline to judge against.</div></div>
+        <div class="fixed"><label>&nbsp;</label><button class="primary" id="btnAnalyze">Analyze</button></div>
+      </div>
+    </div>
+  </div>
+  <div id="anJob"></div>
+  <div id="anOut"></div>
+</section>
+
+<!-- ======================= REWRITE ======================= -->
+<section id="tab-rewrite" class="hide" role="tabpanel" aria-label="Rewrite">
+  <h2>Rewrite</h2>
+  <p class="lede">The full loop: analyze, build a brief grounded in your knowledge base, let Claude
+  write it, then verify what came back.</p>
+
+  <details class="why"><summary class="alt" data-label="How to choose a strength"></summary><div class="body">
+    <p><b>Light touch</b> — fixes flagged sentences in place. Paragraph breaks, headings, and the
+    order of ideas all stay exactly as they are. Use when the structure is already right and you
+    just want the tells gone.</p>
+    <p><b>Standard</b> — re-flows paragraphs within each section, rewrites openers and closers, and
+    swaps generic claims for facts from your knowledge base. Keeps section order and headings. This
+    is the right default.</p>
+    <p><b>Deep rework</b> — re-outlines each section from scratch; only the meaning contract has to
+    survive. Use when the draft is structurally formulaic, not just badly worded.</p>
+    <p>Strength also changes how strictly the gates judge drift afterwards: a deep rework is
+    <em>supposed</em> to move the wording, so holding it to a light touch's standard would make the
+    warning meaningless.</p>
+  </div></details>
+
+  <div class="card">
+    <div class="stack">
+      <div><label for="rwText">Paste content</label><textarea id="rwText" placeholder="Paste the draft here…"></textarea></div>
+      <div class="row">
+        <div style="flex:2"><label for="rwFile">…or give a file path instead</label>
+          <input id="rwFile" placeholder="~/drafts/post.md" spellcheck="false"></div>
+        <div class="fixed" style="min-width:140px"><label for="rwType">Content type</label>
+          <select id="rwType"></select></div>
+        <div class="fixed" style="min-width:140px"><label for="rwStrength">Strength</label>
+          <select id="rwStrength">
+            <option value="light">Light touch</option>
+            <option value="standard" selected>Standard</option>
+            <option value="deep">Deep rework</option>
+          </select></div>
+        <div class="fixed"><label>&nbsp;</label><button class="primary" id="btnBrief">Build brief</button></div>
+      </div>
+      <div><label for="rwKeywords">SEO keywords to preserve (optional)</label>
+        <input id="rwKeywords" placeholder="customer onboarding, retention">
+        <div class="hint">Comma-separated. These must still appear in the rewrite.</div></div>
+    </div>
+  </div>
+  <div id="rwJob"></div>
+  <div id="rwOut"></div>
+</section>
+
+<!-- ======================= HISTORY ======================= -->
+<section id="tab-history" class="hide" role="tabpanel" aria-label="History">
+  <h2>History</h2>
+  <p class="lede">Every report generated so far. Each is a standalone HTML file in
+  <code>~/.humanizer/reports</code> — a sentence heatmap for analyses, and a word-level before/after
+  diff for verifications. They open in a new tab and can be shared as single files.</p>
+  <div id="historyOut"></div>
+</section>
+</main>
+
+<footer>Everything runs on this machine. No text is sent to any external service; rewrites use your
+local Claude Code CLI, which bills your subscription rather than a paid API. Local scores approximate
+what commercial detectors measure — they are not a substitute for one.</footer>
+
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
+let STATE = {};
+
+async function api(path, opts = {}) {
+  const r = await fetch(path, {headers: {'Content-Type': 'application/json'}, ...opts});
+  const data = await r.json().catch(() => ({error: 'bad response from server'}));
+  if (!r.ok || data.error) throw new Error(data.error || `request failed (${r.status})`);
+  return data;
+}
+const post = (p, body) => api(p, {method: 'POST', body: JSON.stringify(body || {})});
+const del = p => api(p, {method: 'DELETE'});
+
+async function poll(target, job, label) {
+  target.innerHTML = `<div class="banner"><span class="spin"></span> <span class="jl">${esc(label)}</span></div>`;
+  for (;;) {
+    const j = await api(`/api/jobs/${job.id}`);
+    if (j.status === 'done') { target.innerHTML = ''; return j.result; }
+    if (j.status === 'error') { target.innerHTML =
+      `<div class="banner err"><b>Failed.</b> ${esc(j.error)}</div>`; throw new Error(j.error); }
+    const bar = j.total ? ` — ${j.current}/${j.total}` : '';
+    const line = target.querySelector('.jl');
+    if (line) line.textContent = (j.message || label) + bar;
+    await new Promise(r => setTimeout(r, 500));
+  }
+}
+const err = (t, e) => t.innerHTML = `<div class="banner err"><b>Failed.</b> ${esc(e.message)}</div>`;
+const riskColor = r => r >= 70 ? 'var(--crit)' : r >= 40 ? 'var(--high)' : r >= 20 ? 'var(--med)' : 'var(--ok)';
+
+// --- tabs -------------------------------------------------------------------
+function goTab(name) {
+  document.querySelectorAll('nav button').forEach(x => {
+    const on = x.dataset.tab === name;
+    x.classList.toggle('on', on);
+    x.setAttribute('aria-selected', String(on));
+  });
+  ['start','kb','analyze','rewrite','history'].forEach(t =>
+    $(`#tab-${t}`).classList.toggle('hide', t !== name));
+  window.scrollTo(0, 0);
+  if (name === 'history') loadHistory();
+}
+document.querySelectorAll('nav button').forEach(b => b.onclick = () => goTab(b.dataset.tab));
+
+// --- state ------------------------------------------------------------------
+async function loadState() {
+  STATE = await api('/api/state');
+  $('#engine').textContent = `v${STATE.engine_version}`;
+
+  $('#project').innerHTML = STATE.projects.map(p =>
+    `<option value="${p.id}" ${p.active ? 'selected' : ''}>${esc(p.name)} — ${plural(p.chunks, 'chunk')}, ${plural(p.facts, 'fact')}</option>`).join('');
+
+  for (const id of ['#srcType', '#anType', '#rwType']) {
+    const cur = $(id).value;
+    $(id).innerHTML = STATE.content_types.map(t => `<option>${t}</option>`).join('');
+    if (cur) $(id).value = cur;
+  }
+  renderChecklist(); renderReadiness(); renderSources(); loadFacts(); loadStyle();
+}
+
+$('#project').onchange = async e => { await post(`/api/projects/${e.target.value}/activate`); await loadState(); };
+$('#newProject').onclick = async () => {
+  const name = prompt('Name this project.\n\nProjects keep separate knowledge bases — separate writing, facts, style rules, and baselines. Use one per client, brand, or body of work.');
+  if (!name) return;
+  try { await post('/api/projects', {name}); await loadState(); }
+  catch (e) { alert(e.message); }
+};
+
+// --- onboarding checklist ---------------------------------------------------
+function renderChecklist() {
+  const kb = STATE.kb, byType = kb.exemplars_by_type || {};
+  const sources = STATE.sources.length;
+  const totalSources = kb.exemplar_sources_total || 0;
+  const best = Math.max(0, ...Object.values(byType).map(v => v.sources));
+  const calibrated = Object.keys(kb.calibrated_baselines || {}).length;
+  const active = STATE.projects.find(p => p.active) || {name: '—'};
+
+  const steps = [
+    {
+      done: true,
+      title: `Working in project “${active.name}”`,
+      body: `Everything on every tab applies to this project. Switch or create one from the menu at
+        the top of the page — each project keeps its own writing, facts, rules, and baselines, so a
+        client's voice never leaks into another's.`,
+      actions: [],
+    },
+    {
+      done: sources > 0,
+      title: sources > 0
+        ? `${sources} folder${sources > 1 ? 's' : ''} of your writing registered`
+        : 'Register a folder of your own writing',
+      body: sources > 0
+        ? `Indexed in place from your directories. Add more any time — one content type per folder.`
+        : `Point Humanizer at a folder of things you've written and are happy to be imitated. This is
+           what rewrites match their voice to. Your files are read where they are and never modified.`,
+      actions: [['Go to Directories', 'kb']],
+    },
+    {
+      done: best >= 5,
+      title: best >= 5
+        ? `Enough writing indexed to measure your baselines (${totalSources} pieces)`
+        : `Get to 5 pieces in at least one content type (best so far: ${best})`,
+      body: best >= 5
+        ? `You have enough for measured baselines. 20 per content type is the target for strong voice
+           matching — more is better.`
+        : `Below 5 pieces of one kind, the tool has to judge your writing against generic estimates
+           rather than against you. Five unlocks measured baselines; twenty makes voice matching good.`,
+      actions: [['Go to Directories', 'kb']],
+    },
+    {
+      done: calibrated > 0,
+      title: calibrated > 0
+        ? `Baselines measured from your writing (${Object.keys(kb.calibrated_baselines).join(', ')})`
+        : 'Calibrate baselines against your writing',
+      body: calibrated > 0
+        ? `"Too uniform" and "em-dash heavy" now mean heavy compared to you. Re-run this after adding
+           a batch of new writing.`
+        : `Until you do this, findings are compared to shipped estimates, and the predictability check
+           says so rather than pretending to be sure. One click, once you have the writing indexed.`,
+      actions: [['Go to Knowledge base', 'kb']],
+    },
+    {
+      done: kb.facts > 0,
+      title: kb.facts > 0 ? `${kb.facts} fact${kb.facts > 1 ? 's' : ''} available to rewrites`
+                          : 'Add a few real facts',
+      body: kb.facts > 0
+        ? `Rewrites can now replace generic claims with these. Add more as you learn them.`
+        : `The strongest tell of machine writing is claims that could appear in anyone's blog. Facts
+           are what a rewrite swaps those for. Without any, rewrites can match your voice but have
+           nothing concrete to say — and will still read generic.`,
+      actions: [['Go to Facts', 'kb']],
+    },
+    {
+      done: !!STATE.agent.available,
+      title: STATE.agent.available
+        ? 'Claude Code is available to run rewrites for you'
+        : 'Claude Code CLI not found',
+      body: STATE.agent.available
+        ? `The Rewrite tab can run a brief end to end. It uses your Claude Code subscription, not a
+           paid API — nothing here needs an API key.`
+        : esc(STATE.agent.reason),
+      actions: [],
+    },
+    {
+      done: false,
+      title: 'Analyze something',
+      body: `Paste a draft on the Analyze tab to see what would flag and why, or go straight to
+        Rewrite for the full loop. You can do this at any point — an empty knowledge base still gives
+        you accurate findings, it just can't ground a rewrite in your material yet.`,
+      actions: [['Analyze a draft', 'analyze'], ['Rewrite a draft', 'rewrite']],
+    },
+  ];
+
+  $('#checklist').innerHTML = steps.map(s => `<li class="${s.done ? 'done' : ''}">
+    <div class="st">${esc(s.title)}</div>
+    <div class="sd">${s.body.replace(/<code>/g, '<code>')}</div>
+    ${s.actions.length ? `<div class="sa">${s.actions.map(([label, tab]) =>
+      `<button class="small" data-goto="${tab}">${esc(label)}</button>`).join('')}</div>` : ''}
+  </li>`).join('');
+  $('#checklist').querySelectorAll('[data-goto]').forEach(b => b.onclick = () => goTab(b.dataset.goto));
+
+  const incomplete = steps.slice(1, 5).filter(s => !s.done).length;
+  const tabBtn = document.querySelector('nav button[data-tab="start"]');
+  tabBtn.innerHTML = 'Start here' + (incomplete
+    ? ` <span class="badge" aria-label="${incomplete} setup steps remaining">${incomplete}</span>` : '');
+}
+
+function renderReadiness() {
+  const kb = STATE.kb;
+  const level = kb.readiness.startsWith('READY') ? 'ok' : 'warn';
+  const agentNote = STATE.agent.available ? '' :
+    `<div class="banner warn"><b>Rewriting inside this app is unavailable.</b> ${esc(STATE.agent.reason)}</div>`;
+  $('#readiness').innerHTML = `<div class="banner ${level}"><b>Status:</b> ${esc(kb.readiness)}</div>
+    <p class="muted">Retrieval uses ${esc(STATE.embedding_backend)}.</p>${agentNote}`;
+}
+
+// --- sources ----------------------------------------------------------------
+function renderSources() {
+  const box = $('#sourceList');
+  if (!STATE.sources.length) {
+    box.innerHTML = `<div class="card"><b>No folders registered yet.</b>
+      <p class="muted" style="margin:6px 0 0">Add one below. Good candidates: a folder of blog posts
+      you wrote, exported newsletters, proposals you're proud of, or an Obsidian vault. Aim for
+      writing you'd be happy to have imitated — the tool learns your voice from whatever you point
+      it at, including the bad habits.</p></div>`;
+    return;
+  }
+  const rows = STATE.sources.map(s => `<tr>
+    <td><div class="path">${esc(s.path)}</div>
+      ${s.exists ? '' : '<span class="tag critical">folder missing</span>'}
+      ${s.problems ? `<button class="link small" data-problems="${s.id}">${s.problems} skipped or failed</button>` : ''}</td>
+    <td><span class="pill">${esc(s.content_type)}</span></td>
+    <td class="num">${s.files}</td><td class="num">${s.chunks}</td>
+    <td class="num">${(s.words || 0).toLocaleString()}</td>
+    <td class="muted">${s.last_scanned_at ? esc(s.last_scanned_at.replace('T', ' ').slice(0, 16)) : 'never'}</td>
+    <td style="white-space:nowrap"><button class="small" data-scan="${s.id}">Re-scan</button>
+      <button class="danger small" data-drop="${s.id}">Remove</button></td></tr>`).join('');
+  box.innerHTML = `<div class="card scroll"><table><thead><tr><th>Folder</th><th>Type</th>
+    <th class="num">Files</th><th class="num">Chunks</th><th class="num">Words</th>
+    <th>Last scan</th><th></th></tr></thead><tbody>${rows}</tbody></table>
+    <p class="hint" style="margin:10px 0 0">Chunks are the retrievable pieces each file is split into.
+    Removing a folder only removes it from the index — your files are untouched.</p></div>`;
+
+  box.querySelectorAll('[data-scan]').forEach(b => b.onclick = async () => {
+    try { await poll($('#kbJob'), await post(`/api/sources/${b.dataset.scan}/scan`), 'scanning'); await loadState(); }
+    catch (e) {}
+  });
+  box.querySelectorAll('[data-drop]').forEach(b => b.onclick = async () => {
+    if (!confirm('Remove this folder from the knowledge base?\n\nYour files on disk are not touched — only the index entry is removed.')) return;
+    await del(`/api/sources/${b.dataset.drop}`); await loadState();
+  });
+  box.querySelectorAll('[data-problems]').forEach(a => a.onclick = async () => {
+    const d = await api(`/api/sources/${a.dataset.problems}/problems`);
+    alert('These files were not indexed:\n\n' +
+      (d.files.map(f => `${f.path.split('/').pop()} — ${f.status}: ${f.note || ''}`).join('\n') || 'none') +
+      '\n\nMost are simply too short to teach voice, which is expected and harmless.');
+  });
+}
+
+$('#btnPreview').onclick = async () => {
+  const out = $('#previewOut');
+  out.innerHTML = '<div class="banner"><span class="spin"></span> reading the folder…</div>';
+  try {
+    const p = await post('/api/sources/preview', {path: $('#srcPath').value});
+    const exts = Object.entries(p.by_extension).map(([k, v]) => `${k} ×${v}`).join(', ') || 'none';
+    out.innerHTML = `<div class="banner ${p.file_count ? 'ok' : 'warn'}">
+      <b>${p.file_count}</b> indexable file(s) found — ${esc(exts)}.
+      ${p.file_count ? 'Nothing has been indexed yet; click Register &amp; scan to go ahead.'
+        : 'Check the path, or whether the folder holds supported file types.'}
+      ${p.sample.length ? `<details><summary>sample of what it found</summary><div class="path">${p.sample.map(esc).join('<br>')}</div></details>` : ''}
+      </div>`;
+    $('#btnAddSource').disabled = p.file_count === 0;
+  } catch (e) { err(out, e); $('#btnAddSource').disabled = true; }
+};
+
+$('#btnAddSource').onclick = async () => {
+  try {
+    const r = await post('/api/sources', {path: $('#srcPath').value, content_type: $('#srcType').value});
+    $('#previewOut').innerHTML = ''; $('#srcPath').value = ''; $('#btnAddSource').disabled = true;
+    const res = await poll($('#kbJob'), r.job, 'reading and indexing files');
+    $('#kbJob').innerHTML = `<div class="banner ok">Indexed ${res.indexed} file(s) —
+      ${res.chunks} chunks, ${res.words.toLocaleString()} words.
+      ${res.skipped ? `${res.skipped} skipped (usually too short).` : ''}
+      ${res.errors ? `${res.errors} could not be read.` : ''}
+      <br>Next: <b>Calibrate baselines</b> so findings are measured against your writing.</div>`;
+    await loadState();
+  } catch (e) { err($('#kbJob'), e); }
+};
+
+const scanAll = async force => {
+  try {
+    const r = await post('/api/sources/scan-all' + (force ? '?force=1' : ''));
+    const res = await poll($('#kbJob'), r, 'checking folders for changes');
+    const t = res.scans.reduce((a, s) => ({i: a.i + s.indexed, u: a.u + s.updated,
+      n: a.n + s.unchanged, r: a.r + s.removed}), {i: 0, u: 0, n: 0, r: 0});
+    $('#kbJob').innerHTML = `<div class="banner ok">${t.i} new, ${t.u} updated, ${t.n} unchanged${
+      t.r ? `, ${t.r} gone from disk and removed from the index` : ''}.
+      ${t.i || t.u ? 'Consider re-running <b>Calibrate baselines</b>.' : ''}</div>`;
+    await loadState();
+  } catch (e) { err($('#kbJob'), e); }
+};
+$('#btnScanAll').onclick = () => scanAll(false);
+$('#btnScanForce').onclick = () => scanAll(true);
+
+$('#btnCalibrate').onclick = async () => {
+  try {
+    const res = await poll($('#kbJob'), await post('/api/calibrate'),
+      'measuring your writing (loads a small local model the first time — this can take a minute)');
+    const types = res.calibrated_types.join(', ');
+    const skipped = Object.entries(res.skipped_types || {}).map(([k, v]) => `${k}: ${v}`).join('; ');
+    $('#kbJob').innerHTML = `<div class="banner ${res.calibrated_types.length ? 'ok' : 'warn'}">
+      ${res.calibrated_types.length
+        ? `Calibrated <b>${esc(types)}</b> from ${res.metrics_written} measurements of your own writing.
+           Findings are now judged against you rather than a generic estimate.`
+        : `<b>Nothing calibrated.</b> ${esc(res.reason || '')}`}
+      ${res.calibrated_types.length && skipped ? `<br><span class="muted">Not enough writing yet for — ${esc(skipped)}</span>` : ''}
+      ${res.calibrated_types.length && res.too_short_for_baselines
+        ? `<br><span class="muted">${res.too_short_for_baselines} piece(s) were too short to measure, but are still used for voice matching.</span>` : ''}
+      ${res.oracle_note ? `<br><span class="muted">Predictability model: ${esc(res.oracle_note)}</span>` : ''}</div>`;
+    await loadState();
+  } catch (e) { err($('#kbJob'), e); }
+};
+
+// --- facts & style ----------------------------------------------------------
+async function loadFacts() {
+  const {facts} = await api('/api/facts');
+  const box = $('#factList');
+  if (!facts.length) {
+    box.innerHTML = `<p class="muted">No facts yet. Even three or four real numbers change rewrite
+      quality noticeably.</p>`;
+    return;
+  }
+  box.innerHTML = `<div class="card scroll"><table><tbody>${facts.map(f => `<tr>
+    <td>${esc(f.statement)}<div class="muted">${esc(f.source)} · ${esc(f.as_of_date || 'undated')}
+      ${f.stale ? '<span class="tag high" title="Older than 18 months — withheld from rewrites">stale</span>' : ''}</div></td>
+    <td style="width:1%"><button class="danger small" data-fact="${f.id}">×</button></td></tr>`).join('')}
+    </tbody></table></div>`;
+  box.querySelectorAll('[data-fact]').forEach(b => b.onclick = async () => {
+    await del(`/api/facts/${b.dataset.fact}`); loadFacts(); loadState();
+  });
+}
+$('#btnAddFact').onclick = async () => {
+  try {
+    await post('/api/facts', {statement: $('#factStatement').value, source: $('#factSource').value,
+      as_of_date: $('#factDate').value});
+    $('#factStatement').value = ''; loadFacts(); loadState();
+  } catch (e) { alert(e.message); }
+};
+
+const STYLE_LABELS = {
+  banned: ['Word to ban', 'Why (shown in the brief)'],
+  terminology: ['Word to avoid', 'Use this instead'],
+  tone: ['Attribute', 'Description'],
+  pillar: ['Pillar name', 'The message'],
+  channel_rule: ['Rule name', 'The rule'],
+};
+$('#styleKind').onchange = e => {
+  const [k, v] = STYLE_LABELS[e.target.value];
+  $('#styleKeyLabel').textContent = k; $('#styleValueLabel').textContent = v;
+};
+async function loadStyle() {
+  const {style} = await api('/api/style');
+  const rows = Object.entries(style).flatMap(([kind, items]) =>
+    items.map(i => `<tr><td><span class="pill">${esc(kind)}</span></td>
+      <td><b>${esc(i.key)}</b><div class="muted">${esc(i.value)}</div></td>
+      <td style="width:1%"><button class="danger small" data-style="${i.id}">×</button></td></tr>`));
+  const box = $('#styleList');
+  box.innerHTML = rows.length
+    ? `<div class="card scroll"><table><tbody>${rows.join('')}</tbody></table></div>`
+    : `<p class="muted">No style rules yet. A good first one: ban a word you're tired of seeing.</p>`;
+  box.querySelectorAll('[data-style]').forEach(b => b.onclick = async () => {
+    await del(`/api/style/${b.dataset.style}`); loadStyle();
+  });
+}
+$('#btnAddStyle').onclick = async () => {
+  try {
+    await post('/api/style', {kind: $('#styleKind').value, key: $('#styleKey').value,
+      value: $('#styleValue').value});
+    $('#styleKey').value = ''; $('#styleValue').value = ''; loadStyle();
+  } catch (e) { alert(e.message); }
+};
+
+// --- analysis rendering -----------------------------------------------------
+function renderAnalysis(a) {
+  const counts = Object.entries(a.counts_by_severity).filter(([, v]) => v)
+    .map(([k, v]) => `<span class="pill">${v} ${k}</span>`).join(' ');
+  const findings = a.findings.map(f => `<div class="finding ${f.severity}">
+    <div class="t"><span class="tag ${f.severity}">${f.severity}</span> ${esc(f.title)}
+      <span class="muted">${esc(f.category)} · ${esc(f.layer)}</span></div>
+    <div class="muted" style="margin-top:4px">${esc(f.explanation)}</div>
+    <div class="fix"><b>Fix:</b> ${esc(f.fix)}</div>
+    ${f.examples.length ? `<div class="muted" style="margin-top:5px">${
+      f.examples.map(x => `<code>${esc(x)}</code>`).join(' ')}</div>` : ''}</div>`).join('');
+  return `<div class="card">
+    <div class="gauge"><div class="score" style="color:${riskColor(a.risk)}">${a.risk}</div>
+      <div>risk out of 100<div class="muted">${esc(a.risk_band)}</div></div></div>
+    <div class="bar"><i style="width:${a.risk}%;background:${riskColor(a.risk)}"></i></div>
+    <div>${counts}</div>
+    <p class="hint">${a.word_count} words · ${a.sentence_count} sentences ·
+      ${a.baseline_calibrated ? 'judged against baselines measured from your own writing'
+        : '<b>judged against shipped estimates</b> — calibrate on the Knowledge base tab for accuracy'}
+      ${a.oracle && a.oracle.available ? `<br>Predictability: ${esc(a.oracle.interpretation)}` : ''}
+      ${a.report ? `<br><a href="/report/${a.report}" target="_blank">Open the full report</a> —
+        it highlights every flagged span in the text itself.` : ''}</p>
+    </div>
+    ${findings ? `<h3>Findings, most serious first</h3>
+      <p class="lede">Each one names what a detector reacts to and what to do instead.</p>` : ''}
+    ${findings || '<div class="banner ok">Nothing flagged. No rule, statistic, or predictability check fired on this text.</div>'}`;
+}
+
+$('#btnAnalyze').onclick = async () => {
+  const out = $('#anOut'); out.innerHTML = '';
+  try {
+    const job = await post('/api/analyze', {text: $('#anText').value, file_path: $('#anFile').value,
+      content_type: $('#anType').value});
+    out.innerHTML = renderAnalysis(await poll($('#anJob'), job, 'running rules, statistics, and the local model'));
+  } catch (e) { if ($('#anJob').innerHTML === '') err(out, e); }
+};
+
+// --- rewrite ----------------------------------------------------------------
+let CURRENT = {};
+
+$('#btnBrief').onclick = async () => {
+  const out = $('#rwOut'); out.innerHTML = '';
+  try {
+    const job = await post('/api/brief', {text: $('#rwText').value, file_path: $('#rwFile').value,
+      content_type: $('#rwType').value, strength: $('#rwStrength').value,
+      seo_keywords: $('#rwKeywords').value});
+    const r = await poll($('#rwJob'), job, 'analyzing, then retrieving your voice and facts');
+    CURRENT = {original: r.text, brief: r.brief, content_type: $('#rwType').value,
+      strength: $('#rwStrength').value};
+    out.innerHTML = `
+      ${r.kb_warning ? `<div class="banner warn"><b>Knowledge base:</b> ${esc(r.kb_warning)}</div>` : ''}
+      ${renderAnalysis(r.analysis)}
+      <h2>The brief</h2>
+      <p class="lede">${r.sections} section${r.sections > 1 ? 's' : ''} · ${r.banned_words.length}
+        banned words · built from this project's writing, facts, and rules. It contains the meaning
+        contract for each section, passages of your writing to match, facts that may be used, and
+        this document's own flaws turned into rules to write against.</p>
+      <details class="why"><summary class="alt" data-label="Read the full brief"></summary>
+        <div class="body"><pre style="white-space:pre-wrap;font-size:12.5px;color:var(--fg)">${esc(r.brief)}</pre></div>
+      </details>
+      <div class="row" style="margin-top:12px">
+        <div class="fixed"><button class="primary" id="btnRun" ${STATE.agent.available ? '' : 'disabled'}>
+          Run rewrite with Claude</button></div>
+        <div class="fixed"><button id="btnCopy">Copy brief</button></div>
+      </div>
+      <p class="hint">${STATE.agent.available
+        ? 'Runs through your local Claude Code — typically 1–3 minutes, billed to your subscription, not an API. Or copy the brief into any Claude conversation and paste the result back.'
+        : esc(STATE.agent.reason)}</p>
+      <div id="rwResult"></div>`;
+    $('#btnCopy').onclick = () => navigator.clipboard.writeText(r.brief)
+      .then(() => { $('#btnCopy').textContent = 'Copied'; setTimeout(() => $('#btnCopy').textContent = 'Copy brief', 1500); });
+    const run = $('#btnRun'); if (run) run.onclick = runRewrite;
+  } catch (e) { if ($('#rwJob').innerHTML === '') err(out, e); }
+};
+
+async function runRewrite() {
+  const box = $('#rwResult'); box.innerHTML = '';
+  try {
+    const job = await post('/api/rewrite', {brief: CURRENT.brief});
+    const r = await poll($('#rwJob'), job, 'Claude is rewriting — typically 1–3 minutes');
+    CURRENT.rewrite = r.rewrite;
+    box.innerHTML = `<h2>The rewrite <span class="muted" style="font-size:13px">${r.seconds}s</span></h2>
+      <p class="lede">Edit anything you like here before verifying — this box is the version that
+      gets checked. Watch for <code>[NEEDS FACT]</code> markers: those are places Claude wanted a
+      specific and your knowledge base didn't have one.</p>
+      <div class="card"><textarea id="rwEdit" style="min-height:320px">${esc(r.rewrite)}</textarea></div>
+      <div class="row"><div class="fixed"><button class="primary" id="btnVerify">Verify this rewrite</button></div>
+        <div class="fixed"><button id="btnCopyRw">Copy rewrite</button></div></div>
+      <div id="vfOut"></div>`;
+    $('#btnVerify').onclick = verifyRewrite;
+    $('#btnCopyRw').onclick = () => navigator.clipboard.writeText($('#rwEdit').value)
+      .then(() => { $('#btnCopyRw').textContent = 'Copied'; setTimeout(() => $('#btnCopyRw').textContent = 'Copy rewrite', 1500); });
+  } catch (e) { if ($('#rwJob').innerHTML === '') err(box, e); }
+}
+
+const GATE_HELP = {
+  contract_coverage: 'Did every claim in the original survive? This is the one that blocks — a rewrite that scores beautifully but dropped a point is a failure.',
+  verbatim_preservation: 'Did every number, quote, URL, and email come through unchanged?',
+  fact_integrity: 'Did the rewrite invent a specific? Any new statistic must trace to a fact in your knowledge base — fabricated numbers are how humanizer output gets caught.',
+  readability: 'Did the prose collapse into choppy, elementary-school sentences? A lower reading grade than the original is normal and good; telegraphic prose is not.',
+  meaning_preservation: 'Advisory. How far the wording moved overall, judged against the strength you chose.',
+  section_meaning_preservation: 'Advisory. Which specific sections moved furthest.',
+  banned_words: 'Advisory. Did any of your banned terms come back?',
+  length: 'Advisory. Did the rewrite pad or cut too much? Padding is itself a signal of generated text.',
+};
+
+async function verifyRewrite() {
+  const box = $('#vfOut'); box.innerHTML = '';
+  try {
+    const job = await post('/api/verify', {original: CURRENT.original, rewrite: $('#rwEdit').value,
+      content_type: CURRENT.content_type, strength: CURRENT.strength});
+    const v = await poll($('#rwJob'), job, 'rescoring and running the quality gates');
+    const gates = v.gates.map(g => `<div class="gate">
+      <span class="dot ${g.passed ? 'pass' : 'fail'}"></span>
+      <div><b>${esc(g.gate.replace(/_/g, ' '))}</b> <span class="pill">${esc(g.severity)}</span>
+        <div class="muted">${esc(g.detail)}</div>
+        <div class="hint">${esc(GATE_HELP[g.gate] || '')}</div></div></div>`).join('');
+    const flagged = v.still_flagged.map(f =>
+      `<div class="finding ${f.severity}"><div class="t"><span class="tag ${f.severity}">${f.severity}</span>
+        ${esc(f.title)}</div><div class="fix"><b>Fix:</b> ${esc(f.fix)}</div></div>`).join('');
+    box.innerHTML = `<div class="banner ${v.passed ? 'ok' : 'err'}">
+        <b>${v.passed ? 'Passed the gates.' : 'Did not pass.'}</b>
+        Risk ${v.risk_before} → <b style="color:${riskColor(v.risk_after)}">${v.risk_after}</b>${
+        v.oracle_after ? ` · predictability ${v.oracle_before} → ${v.oracle_after}, where higher means less like something a model would have written` : ''}
+        ${v.critical_failures.length ? `<br>Blocking: ${esc(v.critical_failures.join(', '))}` : ''}
+        <br><a href="/report/${v.report}" target="_blank">Open the before/after diff</a></div>
+      <h3>Quality gates</h3>
+      <p class="lede">Blocking gates decide pass or fail. Advisory ones are worth reading but don't
+      stop you — a deep rework is <em>meant</em> to move the wording.</p>
+      <div class="card">${gates}</div>
+      ${flagged ? `<h3>Still flagged in the rewrite</h3>
+        <p class="lede">Edit the rewrite above and verify again. Stop after about three rounds —
+        past that, quality drops faster than the score improves.</p>${flagged}` : ''}
+      <p class="hint">These are local scores. They approximate what commercial classifiers measure
+      but are not a substitute for one.</p>`;
+  } catch (e) { if ($('#rwJob').innerHTML === '') err(box, e); }
+}
+
+// --- history ----------------------------------------------------------------
+async function loadHistory() {
+  const h = await api('/api/history');
+  $('#historyOut').innerHTML = h.reports.length
+    ? `<div class="card scroll"><table><thead><tr><th>Report</th><th>When</th></tr></thead><tbody>${
+      h.reports.map(r => `<tr><td><a href="/report/${encodeURIComponent(r.name)}" target="_blank">${esc(r.name)}</a></td>
+        <td class="muted">${new Date(r.modified * 1000).toLocaleString()}</td></tr>`).join('')}
+      </tbody></table></div>`
+    : `<p class="muted">No reports yet. Analyze or rewrite something and it'll show up here.</p>`;
+}
+
+$('#styleKind').dispatchEvent(new Event('change'));
+loadState().catch(e => document.body.insertAdjacentHTML('afterbegin',
+  `<div class="banner err" style="margin:14px">Could not reach the Humanizer server: ${esc(e.message)}</div>`));
+</script>
+</body>
+</html>

@@ -1,0 +1,52 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.eggs/
+
+# Virtual environments
+.venv/
+venv/
+env/
+ENV/
+
+# Tooling caches
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+
+# Humanizer runtime data — never commit these.
+# The knowledge base holds your own writing and facts, and reports hold the full text
+# of everything you analyzed. All of it lives outside the repo by default (~/.humanizer),
+# but these rules cover the case where HUMANIZER_HOME is pointed inside a checkout.
+.humanizer/
+humanizer_data/
+reports/
+*.db
+*.sqlite
+*.sqlite3
+*.db-wal
+*.db-shm
+
+# Secrets. No key is required to run this, but detector API keys are read from the
+# environment, so make it impossible to commit them by accident.
+.env
+.env.*
+*.pem
+*.key
+
+# Editors and OS
+.DS_Store
+.idea/
+.vscode/
+*.swp
+.claude/settings.local.json
+
+# Scratch
+*.log
+tmp/
+scratch/
