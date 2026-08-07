@@ -143,12 +143,19 @@ class Baseline:
             return 0.0
         return direction * (value - self.mean) / std
 
+    # A ratio is only meaningful over a modest range. Without a cap, an inverted metric
+    # whose observed value is legitimately zero (one paragraph has no length variance)
+    # divides by epsilon and reports hundreds of millions, which reads as a broken tool.
+    MAX_RATIO = 50.0
+
     def ratio(self, value: float) -> float:
         """Observed/expected, oriented so >1 always means 'more AI-like'."""
         mean = self.mean if abs(self.mean) > 1e-9 else 1e-9
         if DIRECTION.get(self.metric, 1) >= 0:
-            return value / mean
-        return mean / max(value, 1e-9)
+            raw = value / mean
+        else:
+            raw = mean / value if value > 1e-6 else self.MAX_RATIO
+        return min(raw, self.MAX_RATIO)
 
 
 class BaselineSet:

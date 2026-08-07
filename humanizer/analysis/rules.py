@@ -17,6 +17,12 @@ from humanizer.text import Document, normalize_for_match
 
 _TOKEN_RE = re.compile(r"[A-Za-z][A-Za-z'’\-]*")
 
+# Below these, per-1k rates and variances are dominated by sampling noise rather than
+# style. Short inputs (a meta description, a headline) still get lexicon, construction,
+# repetition, and predictability findings — those work fine on a single sentence.
+MIN_RATE_WORDS = 80
+MIN_PARAGRAPHS = 3
+
 
 def scan_lexicon(doc: Document) -> tuple[list[Evidence], Counter, int]:
     """Locate AI-typical vocabulary. Returns evidence, per-word counts, raw hit count."""
@@ -66,7 +72,13 @@ def _metric_finding(
     fix: str,
     evidence: list[Evidence] | None = None,
     min_ratio: float = 1.4,
+    enough_data: bool = True,
 ) -> Finding | None:
+    # Rates and variances need a reasonable sample. On a 30-word meta description a single
+    # em-dash swings the per-1k rate by a factor of two, and one paragraph has no length
+    # variance at all — reporting either as a finding is noise dressed up as measurement.
+    if not enough_data:
+        return None
     base = baselines.get(metric)
     if base is None:
         return None
@@ -145,6 +157,7 @@ def analyze(doc: Document, metrics: Metrics, baselines: BaselineSet) -> list[Fin
                 "Do not swap one flagged word for another flagged word."
             ),
             evidence=lex_evidence[:80],
+            enough_data=metrics.word_count >= MIN_RATE_WORDS,
         )
         if f:
             findings.append(f)
@@ -202,6 +215,7 @@ def analyze(doc: Document, metrics: Metrics, baselines: BaselineSet) -> list[Fin
         value=metrics.em_dash_per_1k,
         category="punctuation",
         title=f"Em-dash density: {len(dash_ev)} in {metrics.word_count} words",
+        enough_data=metrics.word_count >= MIN_RATE_WORDS,
         explanation=(
             "Heavy em-dash use is one of the most widely-recognized surface tells of "
             "chat-model prose, and it is trivially countable by both classifiers and humans."
@@ -259,6 +273,7 @@ def analyze(doc: Document, metrics: Metrics, baselines: BaselineSet) -> list[Fin
     ):
         value = getattr(metrics, metric)
         f = _metric_finding(
+            enough_data=metrics.word_count >= MIN_RATE_WORDS,
             metric=metric,
             baselines=baselines,
             value=value,
@@ -273,6 +288,7 @@ def analyze(doc: Document, metrics: Metrics, baselines: BaselineSet) -> list[Fin
     # --- burstiness --------------------------------------------------------
     if metrics.sentence_count >= 6:
         f = _metric_finding(
+            enough_data=metrics.word_count >= MIN_RATE_WORDS,
             metric="sentence_len_std",
             baselines=baselines,
             value=metrics.sentence_len_std,
@@ -315,7 +331,9 @@ def analyze(doc: Document, metrics: Metrics, baselines: BaselineSet) -> list[Fin
             )
 
     # --- structural uniformity --------------------------------------------
+    prose_paras = sum(1 for p in doc.paragraphs if not p.is_heading and not p.is_bullet and p.word_count > 0)
     f = _metric_finding(
+        enough_data=prose_paras >= MIN_PARAGRAPHS and metrics.word_count >= MIN_RATE_WORDS,
         metric="para_len_cv",
         baselines=baselines,
         value=metrics.para_len_cv,
