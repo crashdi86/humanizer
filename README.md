@@ -390,7 +390,7 @@ The data model mirrors a Postgres schema — table and column names are kept por
 ## Testing
 
 ```bash
-.venv/bin/python -m pytest tests/ -q
+uv pip install -e '.[dev]' && .venv/bin/python -m pytest tests/ -q
 ```
 
 28 tests. The calibration tests matter most: the thresholds here were set from measured distributions, and a well-meaning tweak to a weight or a severity can quietly destroy the separation between machine and human text. Several tests exist specifically to pin numbers that were wrong on the first attempt.
