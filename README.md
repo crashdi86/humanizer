@@ -130,6 +130,25 @@ The **active project is shared** between the UI and the MCP server, so whichever
 
 Works with both `mcp` 1.x (`FastMCP`) and 2.x (`MCPServer`); the import adapts.
 
+### The agent skill
+
+The repo ships a [Claude Code skill](https://docs.claude.com/en/docs/claude-code/skills) at
+`.claude/skills/humanizer/`. Clone the repo and any Claude Code session started inside it
+picks the skill up automatically. To make it available everywhere:
+
+```bash
+cp -r .claude/skills/humanizer ~/.claude/skills/
+```
+
+The skill teaches an agent the workflow, the constraints that make a rewrite worth doing,
+how to read the quality gates, and — most importantly — that `humanize` returns a *brief*
+the agent must execute rather than a finished rewrite. It also carries two reference
+documents it loads on demand: one on what each detection signal means, one on managing the
+knowledge base.
+
+This is the piece to share if you want a colleague's agent to use your Humanizer install
+correctly without reading this README.
+
 ---
 
 ## Core concepts
