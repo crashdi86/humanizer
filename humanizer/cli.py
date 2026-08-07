@@ -108,6 +108,13 @@ def _status(_args) -> int:
 
 
 def main() -> int:
+    # Findings contain arrows, multiplication signs, and em-dashes. Windows consoles
+    # often default to a legacy code page (cp1252) that cannot encode them, which
+    # turns a successful analysis into a UnicodeEncodeError at print time.
+    for stream in (sys.stdout, sys.stderr):
+        if stream and hasattr(stream, "reconfigure"):
+            stream.reconfigure(errors="replace")
+
     parser = argparse.ArgumentParser(prog="humanizer", description="Local content analysis and rewriting")
     sub = parser.add_subparsers(dest="cmd", required=True)
 

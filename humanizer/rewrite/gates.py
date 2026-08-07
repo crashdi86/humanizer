@@ -122,6 +122,7 @@ def check(
     orig_parsed = parse(original)
     claims = [c for sc in build_contracts(orig_parsed) for c in sc.claims]
     dropped: list[dict] = []
+    floor = embed.contract_floor()
     if claims:
         sentences = [s.text for s in parse(rewrite).sentences if s.word_count >= 4]
         if sentences:
@@ -131,11 +132,13 @@ def check(
                 f"{a} {b}" for a, b in zip(sentences, sentences[1:])
             ]
             best = embed.encode(claims) @ embed.encode(windows).T
-            floor = embed.contract_floor()
             for i, claim in enumerate(claims):
                 score = float(best[i].max())
                 if score < floor:
                     dropped.append({"claim": claim[:160], "best_match": round(score, 3)})
+        else:
+            # No usable sentences in the rewrite means nothing can cover the claims.
+            dropped = [{"claim": c[:160], "best_match": 0.0} for c in claims]
     allowed = max(1, round(len(claims) * 0.15))
     gates.append(
         Gate(
