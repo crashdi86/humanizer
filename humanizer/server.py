@@ -8,7 +8,8 @@ Code subscription instead of per-token API billing.
 
 from __future__ import annotations
 
-import subprocess
+import webbrowser
+from pathlib import Path
 from typing import Any
 
 try:  # mcp >= 2.0
@@ -72,8 +73,10 @@ def _run(text: str, content_type: str, use_oracle: bool = True) -> Analysis:
 
 
 def _open(path) -> None:
+    """Open a report in the default browser. `webbrowser` dispatches per platform,
+    where hardcoding macOS's `open` would silently do nothing on Windows or Linux."""
     try:
-        subprocess.run(["open", str(path)], check=False, timeout=5)
+        webbrowser.open(Path(path).resolve().as_uri())
     except Exception:
         pass
 

@@ -93,6 +93,36 @@ The extras are all optional, and each degrades gracefully:
 
 First run downloads the embedding and oracle models from Hugging Face. The embedding load is wrapped in a 60-second deadline so a slow download degrades to the fallback rather than hanging; re-run once the download completes.
 
+### Windows and Linux
+
+Everything runs except the predictability oracle, which is built on Apple's MLX framework and is Apple-Silicon-only. Install without that extra:
+
+```powershell
+uv venv
+uv pip install -e ".[embed,docs]"
+```
+
+```powershell
+claude mcp add humanizer -s user -- "C:\path\to\humanizer\.venv\Scripts\humanizer-mcp.exe"
+```
+
+Note the entry point is `.venv\Scripts\humanizer-mcp.exe` on Windows, not `.venv/bin/humanizer-mcp`.
+
+**What still works:** every rule and statistical finding, per-content-type baselines calibrated from your own writing, directory indexing, semantic retrieval, the full rewrite pipeline, all eight quality gates, HTML reports, the web UI, and every MCP tool.
+
+**What you lose:** the perplexity layer — two finding types (the document-level predictability verdict and the sentence-level "the model could have written this verbatim" flags), and the oracle's contribution to the risk score. `kb_calibrate` still measures your statistical baselines and reports that the oracle was skipped rather than failing.
+
+The degradation is deliberate and tested: with MLX absent, `analyze` returns normally with `oracle.available: false` and a reason string.
+
+**If you want the perplexity layer on Windows**, the oracle is isolated behind one module (`humanizer/analysis/oracle.py`) with a small interface — `score()` returning per-token surprise and entropy. A `transformers` + PyTorch backend would run the same maths on CPU or CUDA. That's a real piece of work, not a config flag, but nothing else in the codebase would need to change.
+
+Two platform gotchas worth knowing:
+
+- **Symlinked source folders** need Developer Mode or an elevated shell on Windows. Registering real directories is unaffected.
+- **Long paths**: deeply nested vaults can exceed the 260-character limit unless long-path support is enabled.
+
+These paths are implemented portably but have not been exercised on Windows hardware — the code is cross-platform by construction rather than by testing.
+
 ---
 
 ## Quickstart
